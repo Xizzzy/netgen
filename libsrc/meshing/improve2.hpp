@@ -36,8 +36,9 @@ inline void AppendEdges( const ElementRef & elem, PointIndex pi, Array<std::tupl
   }
 }
 
-template<typename T_PI2SEI>
-void BuildEdgeList( const Mesh & mesh, const T_PI2SEI & elementsonnode, Array<std::tuple<PointIndex, PointIndex>> & edges )
+template<typename T_PI2SEI, typename T_POINTS>
+void BuildEdgeList( const Mesh & mesh, const T_PI2SEI & elementsonnode, Array<std::tuple<PointIndex, PointIndex>> & edges,
+                    const T_POINTS & points )
 {
   // static_assert(is_same_v<TINDEX, ElementIndex>||is_same_v<TINDEX,SurfaceElementIndex>, "Invalid type for TINDEX");
   static Timer tbuild_edges("Build edges"); RegionTimer reg(tbuild_edges);
@@ -47,10 +48,11 @@ void BuildEdgeList( const Mesh & mesh, const T_PI2SEI & elementsonnode, Array<st
 
   ParallelFor(IntRange(ntasks), [&] (int ti)
     {
-      auto myrange = mesh.Points().Range().Split(ti, ntasks);
+      auto myrange = IntRange(points.Size()).Split(ti, ntasks);
       ArrayMem<std::tuple<PointIndex,PointIndex>, 100> local_edges;
-      for (auto pi : myrange)
+      for (auto i : myrange)
       {
+        PointIndex pi = points[i];
         local_edges.SetSize(0);
 
         for(auto ei : elementsonnode[pi])
@@ -79,6 +81,21 @@ void BuildEdgeList( const Mesh & mesh, const T_PI2SEI & elementsonnode, Array<st
   edges.SetAllocSize(num_edges);
   for (auto & edg : task_edges)
       edges.Append(edg);
+}
+
+template<typename T_PI2SEI>
+void BuildEdgeList( const Mesh & mesh, const T_PI2SEI & elementsonnode, Array<std::tuple<PointIndex, PointIndex>> & edges )
+{
+  BuildEdgeList(mesh, elementsonnode, edges, mesh.Points().Range());
+}
+
+inline void BuildEdgeList( const Mesh & mesh,
+                           const CompressedTable<SurfaceElementIndex, PointIndex> & elementsonnode,
+                           Array<std::tuple<PointIndex, PointIndex>> & edges )
+{
+  auto points = elementsonnode.GetKeys();
+  QuickSort(points);
+  BuildEdgeList(mesh, elementsonnode, edges, points);
 }
 
 

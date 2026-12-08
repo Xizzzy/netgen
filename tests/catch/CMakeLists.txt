@@ -43,5 +43,6 @@ endif()
 add_unit_test(symboltable symboltable.cpp)
 add_unit_test(utils utils.cpp)
 add_unit_test(version version.cpp)
+add_unit_test(volume_optimizer volume_optimizer.cpp)
 
 endif(ENABLE_UNIT_TESTS)

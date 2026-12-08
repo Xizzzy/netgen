@@ -692,6 +692,13 @@ namespace netgen
   }  
 
 
+  static VolumeOptimizer volume_optimizer;
+
+  void SetVolumeOptimizer (VolumeOptimizer optimizer)
+  {
+    volume_optimizer = std::move(optimizer);
+  }
+
   MESHING3_RESULT OptimizeVolume (const MeshingParameters & mp, 
                                   Mesh & mesh3d)
     //                            const CSGeometry * geometry)
@@ -719,6 +726,24 @@ namespace netgen
     */
 
     mesh3d.CalcSurfacesOfNode();
+
+    if (volume_optimizer)
+      {
+        bool done = false;
+        try
+          {
+            done = volume_optimizer(mp, mesh3d);
+          }
+        catch (const std::exception & e)
+          {
+            PrintWarning ("Volume optimizer failed, running the native passes: ", e.what());
+          }
+        if (done)
+          {
+            multithread.task = savetask;
+            return MESHING3_OK;
+          }
+      }
 
     MeshOptimize3d optmesh(mesh3d, mp);
 

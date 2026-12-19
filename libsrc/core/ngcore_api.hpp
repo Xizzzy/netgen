@@ -38,7 +38,13 @@
 
 #ifdef WIN32
         #define NGCORE_API_EXPORT __declspec(dllexport)
+    #if defined(__GNUC__) && !defined(__clang__)
+        // MinGW GCC refuses a member function defined in its class and marked dllimport ("definition is marked
+        // dllimport"). Unmarked, functions are imported through the import library and data by auto-import.
+        #define NGCORE_API_IMPORT
+    #else
         #define NGCORE_API_IMPORT __declspec(dllimport)
+    #endif
 #else
         #define NGCORE_API_EXPORT __attribute__((visibility("default")))
         #define NGCORE_API_IMPORT __attribute__((visibility("default")))
